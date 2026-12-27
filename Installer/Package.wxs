@@ -1,0 +1,145 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="TeXtmark"
+           Manufacturer="TeXtmark"
+           Version="$(var.AppVersion)"
+           UpgradeCode="B8F4E2A1-7C39-4D85-9E12-6A04F5D3C19B"
+           Scope="perMachine"
+           Language="1033">
+
+    <SummaryInformation Description="TeXtmark — Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor"
+                        Manufacturer="TeXtmark" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Application icon for Add/Remove Programs and shortcuts -->
+    <Icon Id="TeXtmarkIcon.ico" SourceFile="..\Assets\TeXtmark.ico" />
+    <Property Id="ARPPRODUCTICON" Value="TeXtmarkIcon.ico" />
+    <Property Id="ARPCOMMENTS" Value="Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor" />
+
+    <!-- Install directory selection wizard -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+
+    <!-- Target directories -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TeXtmark" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="TeXtmark" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Main single-file executable + Open With registration -->
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="D3A19F08-4B21-4E7D-A2C6-5E8193B2C740">
+        <File Id="TeXtmarkExe"
+              Source="$(var.PublishDir)TeXtmark.exe"
+              KeyPath="yes" />
+
+        <!-- Register App Paths so 'TeXtmark' launches from Run / Shell -->
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\TeXtmark.exe">
+          <RegistryValue Type="string" Value="[#TeXtmarkExe]" />
+          <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]" />
+        </RegistryKey>
+
+        <!-- Register in Windows 'Open with...' for Markdown, LaTeX, and Plain Text files -->
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\TeXtmark.exe">
+          <RegistryValue Name="FriendlyAppName" Type="string" Value="TeXtmark" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="[#TeXtmarkExe],0" />
+          </RegistryKey>
+          <RegistryKey Key="SupportedTypes">
+            <RegistryValue Name=".md" Type="string" Value="" />
+            <RegistryValue Name=".markdown" Type="string" Value="" />
+            <RegistryValue Name=".mdown" Type="string" Value="" />
+            <RegistryValue Name=".tex" Type="string" Value="" />
+            <RegistryValue Name=".ltx" Type="string" Value="" />
+            <RegistryValue Name=".latex" Type="string" Value="" />
+            <RegistryValue Name=".bib" Type="string" Value="" />
+            <RegistryValue Name=".rst" Type="string" Value="" />
+            <RegistryValue Name=".rest" Type="string" Value="" />
+            <RegistryValue Name=".mmd" Type="string" Value="" />
+            <RegistryValue Name=".mermaid" Type="string" Value="" />
+            <RegistryValue Name=".dot" Type="string" Value="" />
+            <RegistryValue Name=".gv" Type="string" Value="" />
+            <RegistryValue Name=".txt" Type="string" Value="" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#TeXtmarkExe]&quot; &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.md\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.markdown\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.txt\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.tex\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.latex\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.bib\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.rst\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.mmd\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.mermaid\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.dot\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\.gv\OpenWithProgids">
+          <RegistryValue Name="Applications\TeXtmark.exe" Type="string" Value="" />
+        </RegistryKey>
+      </Component>
+    </ComponentGroup>
+
+    <!-- Start Menu & Desktop shortcuts -->
+    <ComponentGroup Id="ShortcutComponents">
+      <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="6F7C21D4-9A13-48E5-B402-1C94A8E7D215">
+        <Shortcut Id="ApplicationStartMenuShortcut"
+                  Name="TeXtmark"
+                  Description="Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor"
+                  Target="[INSTALLFOLDER]TeXtmark.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="TeXtmarkIcon.ico" />
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\TeXtmark" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="9A2E5C31-51F8-4B6A-83D4-0E7B2C49A1F3">
+        <Shortcut Id="ApplicationDesktopShortcut"
+                  Name="TeXtmark"
+                  Description="Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor"
+                  Target="[INSTALLFOLDER]TeXtmark.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="TeXtmarkIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\TeXtmark" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="TeXtmark" Level="1" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+
+  </Package>
+</Wix>
