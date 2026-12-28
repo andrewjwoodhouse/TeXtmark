@@ -3,8 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D4?logo=windows&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen.svg)](#installation)
-[![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-2EA44F.svg)](#features)
+[![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen.svg)](https://github.com/andrewjwoodhouse/TeXtmark/releases)
+[![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-2EA44F.svg)](#security--privacy)
 [![Linux Version](https://img.shields.io/badge/Linux-TeXtmark--Linux-FCC624?logo=linux&logoColor=black)](https://github.com/andrewjwoodhouse/TeXtmark-Linux)
 
 A fast, offline-first Windows 11 desktop editor with live preview for **Markdown**, **LaTeX**, **BibTeX**, **reStructuredText**, **Mermaid**, **Graphviz**, and **Plain Text**.
@@ -15,9 +15,11 @@ A fast, offline-first Windows 11 desktop editor with live preview for **Markdown
 
 ## Table of Contents
 
+- [Who Is TeXtmark For?](#who-is-textmark-for)
 - [Supported Formats](#supported-formats)
 - [Features](#features)
-- [Installation](#installation)
+- [Security & Privacy](#security--privacy)
+- [Installation & Verifying Downloads](#installation--verifying-downloads)
 - [Requirements](#requirements)
 - [Building from Source](#building-from-source)
 - [Keyboard Shortcuts](#keyboard-shortcuts)
@@ -25,6 +27,18 @@ A fast, offline-first Windows 11 desktop editor with live preview for **Markdown
 - [Contributing](#contributing)
 - [Third-Party Components](#third-party-components)
 - [License](#license)
+
+---
+
+## Who Is TeXtmark For?
+
+TeXtmark is built for people who want a **fast, native, zero-configuration, 100% offline** document editor without Electron memory overhead or multi-gigabyte toolchains:
+
+- **Researchers, Academics & STEM Students** — draft and preview LaTeX papers, KaTeX math, and `.bib` bibliographies without needing Overleaf or a 4 GB TeX Live install, and export cleanly to `.docx` or `.rtf` when journals or collaborators request Word files.
+- **Software Engineers, Architects & DevOps Teams** — edit READMEs, ADRs, RFCs, Python/Sphinx `.rst` docs, and live **Mermaid** / **Graphviz** architecture diagrams in one lightweight tool with instant SVG copy and zoom.
+- **Technical Writers & Documentation Maintainers** — switch effortlessly between Markdown, reStructuredText, diagrams, and plain text, with context-aware formatting and one-click Word/RTF/HTML export.
+- **Privacy-Sensitive, Enterprise & Air-Gapped Environments** — zero cloud sync, zero telemetry, and zero outbound preview network requests; ideal for corporate, healthcare, legal, or air-gapped networks.
+- **Anyone Tired of Heavy IDEs for Quick Document Editing** — native startup, virtualized streaming for multi-megabyte files, and crash-safe atomic saves.
 
 ---
 
@@ -48,17 +62,45 @@ A fast, offline-first Windows 11 desktop editor with live preview for **Markdown
 - **Large-file streaming engine** — files `≥ 1 MiB` automatically engage a virtualized editor, windowed live preview, and crash-safe atomic saving (writing to a temporary file before replacing the target), indicated directly in the status bar (`Atomic Save: ON`).
 - **Context-aware Format menu** — dynamically displays formatting commands applicable to the active document type.
 - **Export support** — export documents to **Word (`.docx`)**, **Rich Text (`.rtf`)**, and **HTML (`.html`)** from **File → Export...**.
-- **Modern Windows 11 UI** — System / Light / Dark themes, Windows 11 titlebar chrome, Edit / Split / Preview modes, Full Screen (`F11`), synchronized scrolling, document overview minimap, Find & Replace, CRLF/LF switching, and live status bar metrics (cursor position, word/character/line counts, and file size in `Bytes` / `KiB` / `MiB` / `GiB`).
-- **Self-contained distribution** — ships as both a single-file ReadyToRun executable (`TeXtmark.exe`) and a WiX v5 Windows Installer (`.msi`) with *Open With* file associations.
+- **Modern Windows 11 UI** — System / Light / Dark themes, Windows 11 titlebar chrome (`TeXtmark - filename`), Edit / Split / Preview modes, Full Screen (`F11`), synchronized scrolling, document overview minimap, Find & Replace, CRLF/LF switching, and live status bar metrics (cursor position, word/character/line counts, and file size in `Bytes` / `KiB` / `MiB` / `GiB`).
+- **Self-contained distribution** — ships as both a single-file ReadyToRun executable (`TeXtmark.exe`) and a WiX v5 Windows Installer (`.msi`) with optional Desktop Shortcut creation and *Open With* file associations.
 
 ---
 
-## Installation
+## Security & Privacy
 
-Choose either distribution package from `artifacts\release\` (or your GitHub Releases page):
+TeXtmark is engineered to be safe even when opening untrusted documents from external sources:
 
-1. **Windows Installer (Recommended):** Run `TeXtmark-1.0.0-win-x64.msi` to install TeXtmark with Start Menu shortcuts and Windows *Open With* integration for all supported file types.
+- **Zero Telemetry & Zero Network Calls:** No analytics, crash reporting, accounts, or update checks. All rendering assets are embedded inside the executable.
+- **Strict Offline Preview Isolation:** The WebView2 preview enforces a strict Content Security Policy (`default-src 'none'`) and blocks all outbound remote `http://`/`https://` sub-resource requests (including remote tracking pixels/images) at both the DOM and WebView2 engine layers.
+- **Untrusted HTML Sanitization:** Raw HTML inside Markdown is sanitized (both in C# and via an inert `<template>` DOM pass) to strip `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<meta>`, `<style>`, inline `on*` event handlers, and dangerous URI schemes (`javascript:`, `vbscript:`, `file:`, `data:text/html`).
+- **Hardened Renderers:** Mermaid runs in `securityLevel: 'strict'` and KaTeX runs with `trust: false`.
+- **Safe Links & Scoped Local Assets:** Only explicit user clicks on `http:`, `https:`, or `mailto:` links open in your default browser; unexpected preview navigations and popups are blocked. Local images are served strictly from the active document's own folder.
+- **Local Settings Only:** Only UI preferences and recent file paths are saved locally in `%LocalAppData%\TeXtmark\settings.json`.
+
+See [SECURITY.md](SECURITY.md) for the full security policy and private vulnerability reporting instructions.
+
+---
+
+## Installation & Verifying Downloads
+
+Download the latest release from [GitHub Releases](https://github.com/andrewjwoodhouse/TeXtmark/releases) (or build from source into `artifacts\release\`):
+
+1. **Windows Installer (Recommended):** Run `TeXtmark-1.0.0-win-x64.msi` to install TeXtmark with Start Menu shortcuts, an optional Desktop shortcut, and Windows *Open With* integration for all supported file types.
 2. **Portable Single-File Executable:** Download and run `TeXtmark.exe` directly — no installation or .NET runtime required.
+
+### Windows SmartScreen & Checksum Verification
+
+Because TeXtmark is an independent open-source project without a commercial EV code-signing certificate, Windows Defender SmartScreen may display an *"Unknown publisher"* prompt on first run (click **More info → Run anyway** after verifying the download).
+
+You can verify integrity against the published `SHA256SUMS.txt` in PowerShell:
+
+```powershell
+Get-FileHash .\TeXtmark-1.0.0-win-x64.msi -Algorithm SHA256
+Get-FileHash .\TeXtmark.exe -Algorithm SHA256
+```
+
+Or build the exact binaries yourself from source using the steps below.
 
 ---
 
@@ -78,7 +120,7 @@ dotnet build ModE.csproj
 dotnet run --project ModE.csproj
 ```
 
-### Build Single-File EXE & MSI Installer
+### Build Single-File EXE, MSI Installer & Checksums
 
 ```powershell
 .\build-installer.ps1
@@ -88,6 +130,7 @@ Build outputs are written to `artifacts\release\`:
 
 - `TeXtmark.exe` — self-contained, ReadyToRun single-file Windows x64 executable
 - `TeXtmark-1.0.0-win-x64.msi` — WiX v5 Windows Installer package
+- `SHA256SUMS.txt` — SHA-256 verification checksums
 
 ---
 
@@ -115,7 +158,7 @@ Build outputs are written to `artifacts\release\`:
 ├── Assets/        # Embedded offline KaTeX, Mermaid, Graphviz assets & app icon
 ├── Controls/      # Custom UI controls (editor, large-file editor, minimap, find bar, dialogs)
 ├── Core/          # Settings, streaming/atomic file I/O, undo/redo, format edit helpers
-├── Installer/     # WiX v5 MSI project, file associations, and license text
+├── Installer/     # WiX v5 MSI project, custom shortcut UI, file associations, and license text
 ├── Services/      # Markdown, LaTeX, BibTeX, reStructuredText, diagram renderers & exporter
 ├── Theme/         # Light/Dark palettes and Windows 11 window chrome integration
 ├── Form1.cs       # Main application window

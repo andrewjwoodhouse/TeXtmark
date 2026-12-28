@@ -918,7 +918,7 @@ public partial class Form1 : Form
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
 
-            core.AddWebResourceRequestedFilter($"{KaTeXAssetProvider.BaseUrl}*", CoreWebView2WebResourceContext.All);
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += CoreWebView_WebResourceRequested;
             core.WebMessageReceived += CoreWebView_WebMessageReceived;
             core.NavigationCompleted += CoreWebView_NavigationCompleted;
@@ -967,11 +967,33 @@ public partial class Form1 : Form
             return;
         }
 
-        (Stream? content, string contentType) = KaTeXAssetProvider.TryOpenAsset(args.Request.Uri);
+        string uri = args.Request.Uri;
+        (Stream? content, string contentType) = KaTeXAssetProvider.TryOpenAsset(uri);
         if (content is not null)
         {
             string headers = $"Content-Type: {contentType}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: max-age=31536000";
             args.Response = _subscribedCoreWebView.Environment.CreateWebResourceResponse(content, 200, "OK", headers);
+            return;
+        }
+
+        // Allow local document images served through our scoped virtual host and inline data/blob URLs.
+        if (uri.StartsWith($"https://{LocalAssetsHost}/", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Enforce 100% offline preview: block all outbound remote HTTP/HTTPS sub-resource requests.
+        if (uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            args.Response = _subscribedCoreWebView.Environment.CreateWebResourceResponse(
+                Stream.Null,
+                403,
+                "Blocked by Offline Mode",
+                "Content-Type: text/plain");
         }
     }
 
@@ -983,13 +1005,22 @@ public partial class Form1 : Form
 
     private static void CoreWebView_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs args)
     {
-        if (args.Uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            || args.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        string uri = args.Uri;
+        if (uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
-            if (!args.Uri.StartsWith($"https://{LocalAssetsHost}/", StringComparison.OrdinalIgnoreCase))
+            return;
+        }
+
+        args.Cancel = true;
+        if (uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || uri.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!uri.StartsWith($"https://{LocalAssetsHost}/", StringComparison.OrdinalIgnoreCase)
+                && !uri.StartsWith(KaTeXAssetProvider.BaseUrl, StringComparison.OrdinalIgnoreCase))
             {
-                args.Cancel = true;
-                OpenExternalUrl(args.Uri);
+                OpenExternalUrl(uri);
             }
         }
     }

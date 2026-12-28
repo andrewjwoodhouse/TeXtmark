@@ -4,6 +4,7 @@ using ModE.Theme;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace ModE.Services;
 
@@ -30,8 +31,20 @@ internal sealed record PreviewThemeVars(
 [JsonSerializable(typeof(PreviewThemeVars))]
 internal sealed partial class PreviewThemeJsonContext : JsonSerializerContext;
 
-public sealed class MarkdownRenderer
+public sealed partial class MarkdownRenderer
 {
+    [GeneratedRegex(@"<(script|iframe|frame|frameset|object|embed|applet|style|noscript|template|portal)\b[^>]*>[\s\S]*?</\1\s*>", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousBlockTagRegex();
+
+    [GeneratedRegex(@"<(?:script|iframe|frame|frameset|object|embed|applet|meta|link|base|form|style|noscript|template|portal)\b[^>]*\/?>", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousVoidTagRegex();
+
+    [GeneratedRegex(@"\s+(?:on[a-z0-9_-]+|srcdoc|formaction)\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousAttrRegex();
+
+    [GeneratedRegex(@"\s+(href|src|xlink:href|action)\s*=\s*(?:""\s*(?:javascript|vbscript|file|data\s*:\s*text/html)[^""]*""|'\s*(?:javascript|vbscript|file|data\s*:\s*text/html)[^']*'|(?:javascript|vbscript|file):[^\s>]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousUriAttrRegex();
+
     private readonly Lazy<MarkdownPipeline> _pipeline = new(static () =>
         new MarkdownPipelineBuilder()
             .UseAdvancedExtensions()
@@ -45,7 +58,34 @@ public sealed class MarkdownRenderer
             return string.Empty;
         }
 
-        return Markdown.ToHtml(markdown, _pipeline.Value);
+        string html = Markdown.ToHtml(markdown, _pipeline.Value);
+        return SanitizeHtmlFragment(html);
+    }
+
+    /// <summary>
+    /// Strips script/iframe/object/form tags, inline on* event handlers, and dangerous URI schemes
+    /// from untrusted HTML fragments (defense-in-depth alongside the preview CSP and DOM sanitizer).
+    /// </summary>
+    public static string SanitizeHtmlFragment(string html)
+    {
+        if (string.IsNullOrEmpty(html))
+        {
+            return string.Empty;
+        }
+
+        string clean = DangerousBlockTagRegex().Replace(html, static m =>
+            m.Value.Contains("class=\"diagram-source\"", StringComparison.OrdinalIgnoreCase)
+            && m.Value.Contains("type=\"text/plain\"", StringComparison.OrdinalIgnoreCase)
+                ? m.Value
+                : string.Empty);
+        clean = DangerousVoidTagRegex().Replace(clean, static m =>
+            m.Value.Contains("class=\"diagram-source\"", StringComparison.OrdinalIgnoreCase)
+            && m.Value.Contains("type=\"text/plain\"", StringComparison.OrdinalIgnoreCase)
+                ? m.Value
+                : string.Empty);
+        clean = DangerousAttrRegex().Replace(clean, string.Empty);
+        clean = DangerousUriAttrRegex().Replace(clean, string.Empty);
+        return clean;
     }
 
     public static string BuildThemeJson(FluentPalette palette)
@@ -77,12 +117,16 @@ public sealed class MarkdownRenderer
     {
         string css = BuildStylesheet(palette);
         string katexBase = KaTeXAssetProvider.BaseUrl;
+        string csp = katexBase.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            ? $"default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://{KaTeXAssetProvider.VirtualHost}; style-src 'unsafe-inline' https://{KaTeXAssetProvider.VirtualHost}; font-src data: https://{KaTeXAssetProvider.VirtualHost}; img-src data: blob: https://{KaTeXAssetProvider.VirtualHost} https://textmark.local; connect-src data: blob: https://{KaTeXAssetProvider.VirtualHost}; frame-src 'none'; object-src 'none'; media-src 'none'; form-action 'none';"
+            : "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' textmark-assets:; style-src 'unsafe-inline' textmark-assets:; font-src data: textmark-assets:; img-src data: blob: textmark-assets: textmark-doc:; connect-src data: blob: textmark-assets:; frame-src 'none'; object-src 'none'; media-src 'none'; form-action 'none';";
         return $$"""
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="{{csp}}" />
 <title>TeXtmark Preview</title>
 <link rel="stylesheet" href="{{katexBase}}katex.min.css" />
 <style>
@@ -287,6 +331,63 @@ public sealed class MarkdownRenderer
         document.documentElement.style.setProperty('--font-scale', String(scale));
       };
 
+      const FORBIDDEN_TAGS = new Set([
+        'SCRIPT', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'APPLET',
+        'META', 'LINK', 'STYLE', 'BASE', 'FORM', 'NOSCRIPT', 'TEMPLATE',
+        'AUDIO', 'VIDEO', 'SOURCE', 'TRACK', 'PORTAL'
+      ]);
+
+      function sanitizeIntoRoot(html) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html || '';
+        const toRemove = [];
+        const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_ELEMENT);
+        let node;
+        while ((node = walker.nextNode())) {
+          const tag = node.tagName ? node.tagName.toUpperCase() : '';
+          if (FORBIDDEN_TAGS.has(tag)) {
+            // Preserve internal inert diagram source payloads emitted by DiagramRenderer
+            if (tag === 'SCRIPT'
+                && node.getAttribute('type') === 'text/plain'
+                && node.classList.contains('diagram-source')) {
+              continue;
+            }
+            toRemove.push(node);
+            continue;
+          }
+
+          const attrs = Array.from(node.attributes || []);
+          for (let i = 0; i < attrs.length; i++) {
+            const name = attrs[i].name.toLowerCase();
+            const val = attrs[i].value || '';
+            if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+              node.removeAttribute(attrs[i].name);
+              continue;
+            }
+            if (name === 'href' || name === 'src' || name === 'xlink:href' || name === 'action' || name === 'poster') {
+              const norm = val.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+              if (norm.startsWith('javascript:') || norm.startsWith('vbscript:') || norm.startsWith('file:')) {
+                node.removeAttribute(attrs[i].name);
+              } else if (norm.startsWith('data:')) {
+                if (!(tag === 'IMG' && name === 'src' && norm.startsWith('data:image/') && !norm.startsWith('data:image/svg'))) {
+                  node.removeAttribute(attrs[i].name);
+                }
+              } else if (tag === 'IMG' && name === 'src' && (norm.startsWith('http://') || norm.startsWith('https://') || norm.startsWith('//'))) {
+                // Enforce strict 100% offline preview: do not fetch remote images or tracking pixels
+                if (!norm.startsWith('https://textmark.local/') && !norm.startsWith('https://textmark-katex.assets/')) {
+                  node.removeAttribute(attrs[i].name);
+                  node.setAttribute('alt', (node.getAttribute('alt') || 'External image') + ' (blocked in offline mode)');
+                }
+              }
+            }
+          }
+        }
+        for (let i = 0; i < toRemove.length; i++) {
+          toRemove[i].remove();
+        }
+        root.replaceChildren(tpl.content);
+      }
+
       window.updateMarkdownContent = function (html, baseHref, docMode) {
         const prevScrollTop = document.documentElement.scrollTop || document.body.scrollTop;
         let baseEl = document.querySelector('base');
@@ -306,7 +407,7 @@ public sealed class MarkdownRenderer
         const isDiagram = docMode === 'mermaid' || docMode === 'graphviz';
         root.classList.toggle('latex-body', isLatex);
         root.classList.toggle('diagram-body', isDiagram);
-        root.innerHTML = html;
+        sanitizeIntoRoot(html);
         upgradeFencedDiagramBlocks();
         renderMathElements();
         enhanceCodeBlocks();
@@ -679,7 +780,7 @@ public sealed class MarkdownRenderer
       if (!pre || !pre.parentElement) return;
       var div = document.createElement('div');
       div.className = 'math math-display';
-      katex.render((code.textContent || '').trim(), div, { displayMode: true, throwOnError: false, strict: false });
+      katex.render((code.textContent || '').trim(), div, { displayMode: true, throwOnError: false, strict: false, trust: false });
       pre.parentElement.replaceChild(div, pre);
     });
     document.querySelectorAll('.math:not(.math-display)').forEach(function (el) {
@@ -688,7 +789,7 @@ public sealed class MarkdownRenderer
       if (isDisplay && s.startsWith('\\[') && s.endsWith('\\]')) s = s.slice(2, -2).trim();
       else if (!isDisplay && s.startsWith('\\(') && s.endsWith('\\)')) s = s.slice(2, -2).trim();
       if (isDisplay) el.classList.add('math-display');
-      katex.render(s, el, { displayMode: isDisplay, throwOnError: false, strict: false });
+      katex.render(s, el, { displayMode: isDisplay, throwOnError: false, strict: false, trust: false });
     });
   }
   function renderExportedDiagrams() {

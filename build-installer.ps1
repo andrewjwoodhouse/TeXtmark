@@ -60,6 +60,12 @@ $msiOut = Join-Path $artifactsDir "TeXtmark-$Version-win-x64.msi"
 Copy-Item -Force $exePath $exeOut
 Copy-Item -Force $msiSource $msiOut
 
+$exeHash = (Get-FileHash $exeOut -Algorithm SHA256).Hash.ToLowerInvariant()
+$msiHash = (Get-FileHash $msiOut -Algorithm SHA256).Hash.ToLowerInvariant()
+$sumsPath = Join-Path $artifactsDir "SHA256SUMS.txt"
+$sumsContent = "$exeHash  TeXtmark.exe`n$msiHash  TeXtmark-$Version-win-x64.msi`n"
+[System.IO.File]::WriteAllText($sumsPath, $sumsContent, (New-Object System.Text.UTF8Encoding($false)))
+
 $exeMb = [Math]::Round((Get-Item $exeOut).Length / 1MB, 2)
 $msiMb = [Math]::Round((Get-Item $msiOut).Length / 1MB, 2)
 
@@ -67,3 +73,4 @@ Write-Host ""
 Write-Host "Build complete!" -ForegroundColor Green
 Write-Host "  Single EXE : $exeOut ($exeMb MB)"
 Write-Host "  MSI Setup  : $msiOut ($msiMb MB)"
+Write-Host "  Checksums  : $sumsPath"
