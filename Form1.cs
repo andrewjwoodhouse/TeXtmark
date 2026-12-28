@@ -1640,8 +1640,9 @@ public partial class Form1 : Form
             : Path.GetFileName(_currentFilePath);
 
         bool dirty = IsDocumentDirty;
-        string dirtyPrefix = dirty ? "● " : string.Empty;
-        Text = $"{dirtyPrefix}{fileName} — TeXtmark";
+        Text = dirty
+            ? $"TeXtmark - ● {fileName}"
+            : $"TeXtmark - {fileName}";
 
         _statusFileLabel.Text = dirty
             ? $"{fileName} • Unsaved changes"
