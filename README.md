@@ -5,8 +5,11 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D4?logo=windows&logoColor=white)](#requirements)
 [![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen.svg)](#installation)
 [![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-2EA44F.svg)](#features)
+[![Linux Version](https://img.shields.io/badge/Linux-TeXtmark--Linux-FCC624?logo=linux&logoColor=black)](https://github.com/andrewjwoodhouse/TeXtmark-Linux)
 
 A fast, offline-first Windows 11 desktop editor with live preview for **Markdown**, **LaTeX**, **BibTeX**, **reStructuredText**, **Mermaid**, **Graphviz**, and **Plain Text**.
+
+> **Looking for Linux?** A native GTK4 + WebKitGTK Linux edition is available at [TeXtmark-Linux](https://github.com/andrewjwoodhouse/TeXtmark-Linux).
 
 ---
 
