@@ -20,10 +20,11 @@
     <Property Id="ARPPRODUCTICON" Value="TeXtmarkIcon.ico" />
     <Property Id="ARPCOMMENTS" Value="Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor" />
 
-    <!-- Install directory selection wizard -->
+    <!-- Install directory & desktop shortcut selection wizard -->
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="INSTALLDESKTOPSHORTCUT" Value="1" Secure="yes" />
     <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
-    <ui:WixUI Id="WixUI_InstallDir" />
+    <UIRef Id="TeXtmarkUI_InstallDir" />
 
     <!-- Target directories -->
     <StandardDirectory Id="ProgramFiles64Folder">
@@ -125,10 +126,10 @@
         <RegistryValue Root="HKCU" Key="Software\TeXtmark" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
 
-      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="9A2E5C31-51F8-4B6A-83D4-0E7B2C49A1F3">
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="9A2E5C31-51F8-4B6A-83D4-0E7B2C49A1F3" Condition="INSTALLDESKTOPSHORTCUT = 1">
         <Shortcut Id="ApplicationDesktopShortcut"
                   Name="TeXtmark"
-                  Description="Modern Fluent 2 Markdown, LaTeX, and Plain Text Editor"
+                  Description="Modern Markdown, LaTeX, and Plain Text Editor"
                   Target="[INSTALLFOLDER]TeXtmark.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="TeXtmarkIcon.ico" />
